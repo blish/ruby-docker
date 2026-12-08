@@ -10,7 +10,7 @@ ARG IMAGE_PROCESSOR
 
 # The node image is pinned by digest; Dependabot updates tag and digest.
 # Node LTS for asset precompile; Dependabot bumps minor and patch versions of this tag.
-FROM docker.io/library/node:24.22.3-trixie-slim@sha256:af02d57b57719b9657a45199a79264a9437940cd55b3c7b3fc99615654f124a0 AS node
+FROM docker.io/library/node:24.23.0-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143 AS node
 
 FROM docker.io/library/ruby:${RUBY_VERSION}-slim-trixie AS base
 
