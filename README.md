@@ -78,7 +78,7 @@ To opt in, copy it into the app's final stage:
 
 ```dockerfile
 FROM ghcr.io/blish/ruby:${RUBY_VERSION}
-COPY --from=ghcr.io/blish/ghostscript:10.08.0 /usr/local/ /usr/local/
+COPY --from=ghcr.io/blish/ghostscript:10.08.1 /usr/local/ /usr/local/
 ```
 
 This adds `/usr/local/bin/gs` and its resources in `/usr/local/share/ghostscript`. Nothing is compiled in the app.
