@@ -115,6 +115,20 @@ jobs:
       - name: Test
         run: test/run.sh ${{ matrix.ruby }} ${{ matrix.processor }}
 
+      - name: Check runtime image for vulnerabilities
+        uses: snyk/actions/docker@master
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          image: $RUNTIME_IMAGE:$TAG
+
+      - name: Check build image for vulnerabilities
+        uses: snyk/actions/docker@master
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          image: $BUILD_IMAGE:$TAG
+
       # The images only need a push if the code or one of their packages changed. The package list
       # comes from the build image, which contains every package of the runtime image.
       - if: env.PUSH == 'true'
@@ -211,6 +225,13 @@ jobs:
 
       - name: Test
         run: test/ghostscript.sh
+
+      - name: Check Ghostcript image for vulnerabilities
+        uses: snyk/actions/docker@master
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          image: ${{ env.GHOSTSCRIPT_IMAGE }}
 
       - if: env.PUSH_GHOSTSCRIPT == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
