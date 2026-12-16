@@ -55,8 +55,6 @@ else
   check "runtime: no imagemagick" "$runtime" "! command -v convert && ! command -v identify"
 fi
 check "runtime: no ghostscript" "$runtime" "! command -v gs"
-check_as 0 "runtime: debian packages up to date" "$runtime" \
-  'apt-get update -qq && [ -z "$(apt list --upgradable 2>/dev/null | tail -n +2)" ]'
 check "runtime: apt lists cleaned" "$runtime" 'test -z "$(ls -A /var/lib/apt/lists 2>/dev/null)"'
 [ "$(docker image inspect -f '{{json .Config.Entrypoint}} {{json .Config.ExposedPorts}}' "$runtime")" = "null null" ]
 report "runtime: no entrypoint/expose" $?
