@@ -120,14 +120,14 @@ jobs:
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
-          image: $RUNTIME_IMAGE:$TAG
+          image: ${{ env.RUNTIME_IMAGE }}
 
       - name: Check build image for vulnerabilities
         uses: snyk/actions/docker@master
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
-          image: $BUILD_IMAGE:$TAG
+          image: ${{ env.BUILD_IMAGE }}
 
       # The images only need a push if the code or one of their packages changed. The package list
       # comes from the build image, which contains every package of the runtime image.
