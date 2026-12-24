@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Makes a Snyk SARIF file acceptable for GitHub code scanning. Changes the file in place.
+#
+# Usage: bin/prepare-sarif <file> <category>
+#
+# - Snyk writes "null" as security severity of findings without a score, which GitHub rejects.
+# - Snyk writes one run per package manager, but GitHub wants a category for each run. The first
+#   gets <category>, the others <category>-2 and so on.
+set -euo pipefail
+
+file="$1"
+category="$2"
+
+# Snyk's container writes the file as root, so replace it instead of writing to it.
+jq --arg category "$category" '
+  del(.runs[].tool.driver.rules[]?.properties["security-severity"] | select(. == null or . == "null"))
+  | .runs |= (to_entries | map(
+      .key as $index
+      | .value
+      | .automationDetails.id = $category + (if $index == 0 then "" else "-\($index + 1)" end) + "/"
+    ))
+' "$file" > "$file.tmp"
+mv -f "$file.tmp" "$file"

@@ -133,12 +133,16 @@ jobs:
           sarif: false
 
       - if: hashFiles('snyk-runtime.sarif') != ''
+        name: Prepare runtime image scan results
+        continue-on-error: true
+        run: bin/prepare-sarif snyk-runtime.sarif "snyk-ruby-${{ env.TAG }}"
+
+      - if: hashFiles('snyk-runtime.sarif') != ''
         name: Upload runtime image scan results
         continue-on-error: true
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: snyk-runtime.sarif
-          category: snyk-ruby-${{ env.TAG }}
 
       - name: Check build image for vulnerabilities
         continue-on-error: true
@@ -151,12 +155,16 @@ jobs:
           sarif: false
 
       - if: hashFiles('snyk-build.sarif') != ''
+        name: Prepare build image scan results
+        continue-on-error: true
+        run: bin/prepare-sarif snyk-build.sarif "snyk-ruby-${{ env.TAG }}-build"
+
+      - if: hashFiles('snyk-build.sarif') != ''
         name: Upload build image scan results
         continue-on-error: true
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: snyk-build.sarif
-          category: snyk-ruby-${{ env.TAG }}-build
 
       # The images only need a push if the code or one of their packages changed. The package list
       # comes from the build image, which contains every package of the runtime image.
@@ -271,12 +279,16 @@ jobs:
           sarif: false
 
       - if: hashFiles('snyk-ghostscript.sarif') != ''
+        name: Prepare Ghostscript image scan results
+        continue-on-error: true
+        run: bin/prepare-sarif snyk-ghostscript.sarif "snyk-ghostscript"
+
+      - if: hashFiles('snyk-ghostscript.sarif') != ''
         name: Upload Ghostscript image scan results
         continue-on-error: true
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: snyk-ghostscript.sarif
-          category: snyk-ghostscript
 
       - if: env.PUSH_GHOSTSCRIPT == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
