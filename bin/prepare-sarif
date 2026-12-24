@@ -1,19 +1,28 @@
 #!/usr/bin/env bash
-# Makes a Snyk SARIF file acceptable for GitHub code scanning. Changes the file in place.
+# Makes a Snyk SARIF file usable for GitHub code scanning. Changes the file in place.
 #
 # Usage: bin/prepare-sarif <file> <category>
 #
-# - Snyk writes "null" as security severity of findings without a score, which GitHub rejects.
+# - GitHub takes the severity from a score. Snyk writes the generic CVSS score there, so findings
+#   Debian rates as low show up as critical, and "null" without a score, which GitHub rejects.
+#   Use a score that matches Snyk's own rating instead, which respects the one from Debian. It is
+#   only in the rule's title: "Low severity - ...". The CVSS score stays in cvssv3_baseScore.
 # - Snyk writes one run per package manager, but GitHub wants a category for each run. The first
 #   gets <category>, the others <category>-2 and so on.
 set -euo pipefail
 
-file="$1"
-category="$2"
+file="${1:?usage: bin/prepare-sarif <file> <category>}"
+category="${2:?usage: bin/prepare-sarif <file> <category>}"
 
 # Snyk's container writes the file as root, so replace it instead of writing to it.
 jq --arg category "$category" '
-  del(.runs[].tool.driver.rules[]?.properties["security-severity"] | select(. == null or . == "null"))
+  {Low: "2.0", Medium: "5.0", High: "8.0", Critical: "9.5"} as $scores
+  | (.runs[].tool.driver.rules[]?) |= (
+      $scores[(.shortDescription.text // "") | split(" severity - ")[0] // ""] as $score
+      | if $score then .properties["security-severity"] = $score
+        else del(.properties["security-severity"] | select(. == null or . == "null"))
+        end
+    )
   | .runs |= (to_entries | map(
       .key as $index
       | .value
