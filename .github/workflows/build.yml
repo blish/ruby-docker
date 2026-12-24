@@ -45,6 +45,10 @@ jobs:
   ruby:
     needs: version
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      security-events: write # Upload the scan results
     strategy:
       fail-fast: false
       matrix:
@@ -115,19 +119,44 @@ jobs:
       - name: Test
         run: test/run.sh ${{ matrix.ruby }} ${{ matrix.processor }}
 
+      # Report only: most findings are Debian packages without a fix, and a failing scan would block
+      # the security rebuilds. The results are in the Security tab. Pull requests from forks and
+      # Dependabot have no SNYK_TOKEN, so they have no results to upload.
       - name: Check runtime image for vulnerabilities
-        uses: snyk/actions/docker@master
+        continue-on-error: true
+        uses: snyk/actions/docker@9adf32b1121593767fc3c057af55b55db032dc04 # v1.0.0
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
           image: ${{ env.RUNTIME_IMAGE }}
+          args: --file=Dockerfile --sarif-file-output=snyk-runtime.sarif
+          sarif: false
+
+      - if: hashFiles('snyk-runtime.sarif') != ''
+        name: Upload runtime image scan results
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: snyk-runtime.sarif
+          category: snyk-ruby-${{ env.TAG }}
 
       - name: Check build image for vulnerabilities
-        uses: snyk/actions/docker@master
+        continue-on-error: true
+        uses: snyk/actions/docker@9adf32b1121593767fc3c057af55b55db032dc04 # v1.0.0
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
           image: ${{ env.BUILD_IMAGE }}
+          args: --file=Dockerfile --sarif-file-output=snyk-build.sarif
+          sarif: false
+
+      - if: hashFiles('snyk-build.sarif') != ''
+        name: Upload build image scan results
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: snyk-build.sarif
+          category: snyk-ruby-${{ env.TAG }}-build
 
       # The images only need a push if the code or one of their packages changed. The package list
       # comes from the build image, which contains every package of the runtime image.
@@ -191,6 +220,10 @@ jobs:
   ghostscript:
     needs: version
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      security-events: write # Upload the scan results
     env:
       PUSH_GHOSTSCRIPT: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.version.outputs.code-changed == 'true' }}
     steps:
@@ -226,12 +259,24 @@ jobs:
       - name: Test
         run: test/ghostscript.sh
 
+      # Report only, see the ruby job.
       - name: Check Ghostcript image for vulnerabilities
-        uses: snyk/actions/docker@master
+        continue-on-error: true
+        uses: snyk/actions/docker@9adf32b1121593767fc3c057af55b55db032dc04 # v1.0.0
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
           image: ${{ env.GHOSTSCRIPT_IMAGE }}
+          args: --file=ghostscript/Dockerfile --sarif-file-output=snyk-ghostscript.sarif
+          sarif: false
+
+      - if: hashFiles('snyk-ghostscript.sarif') != ''
+        name: Upload Ghostscript image scan results
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: snyk-ghostscript.sarif
+          category: snyk-ghostscript
 
       - if: env.PUSH_GHOSTSCRIPT == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
