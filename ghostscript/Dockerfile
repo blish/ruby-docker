@@ -9,7 +9,7 @@
 # Releases: https://github.com/ArtifexSoftware/ghostpdl-downloads/releases
 # The debian image is pinned by digest; Dependabot updates it.
 # Updated by bin/update-ghostscript (weekly via .github/workflows/update-ghostscript.yml).
-FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS ghostscript-build
+FROM docker.io/library/debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS ghostscript-build
 ARG GHOSTSCRIPT_VERSION=10.08.1
 ARG GHOSTSCRIPT_TAG=gs10081
 ADD --checksum=sha256:a5e504299d3a605b86d7306d73f8be37a4531a492de2bccc22f4c3ff3b1c6594 \
