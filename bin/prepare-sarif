@@ -9,6 +9,9 @@
 #   only in the rule's title: "Low severity - ...". The CVSS score stays in cvssv3_baseScore.
 # - Snyk writes one run per package manager, but GitHub wants a category for each run. The first
 #   gets <category>, the others <category>-2 and so on.
+# - Snyk's titles only name the package and the kind of vulnerability, so different CVEs show up
+#   under the same title. Put the CVE (or Snyk's id if there is none) in front of the rule's
+#   title and the result's message. The CVE is only in the rule's fullDescription: "(CVE-...) ...".
 set -euo pipefail
 
 file="${1:?usage: bin/prepare-sarif <file> <category>}"
@@ -22,6 +25,14 @@ jq --arg category "$category" '
       | if $score then .properties["security-severity"] = $score
         else del(.properties["security-severity"] | select(. == null or . == "null"))
         end
+    )
+  | .runs[] |= (
+      ([.tool.driver.rules[]? | .id as $id | {
+          key: $id,
+          value: (((.fullDescription.text // "") | capture("^\\((?<cve>CVE-[0-9]+-[0-9]+)\\)").cve) // $id)
+        }] | from_entries) as $ids
+      | (.tool.driver.rules[]?) |= (.shortDescription.text = "\($ids[.id]): \(.shortDescription.text)")
+      | (.results[]? | select($ids[.ruleId // ""])) |= (.message.text = "\($ids[.ruleId]): \(.message.text)")
     )
   | .runs |= (to_entries | map(
       .key as $index
